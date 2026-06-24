@@ -1,0 +1,6 @@
+{
+  "name": "AI Concepts",
+  "description": "Master the future of LLMs — a Duolingo-style microlearning app for Product Managers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
