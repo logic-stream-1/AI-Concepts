@@ -1,10 +1,9 @@
 import React from "react";
 import { useAuth } from "../../contexts/AuthContext";
-import { courseContent } from "../../content/ai-concepts";
-import { GraduationCap, ArrowRight, CheckCircle2, ChevronRight, Lock, BookOpen, Clock, Zap } from "lucide-react";
+import { GraduationCap, ArrowRight, CheckCircle2, ChevronRight, Lock, BookOpen, Clock, Zap, Sparkles } from "lucide-react";
 
 export const Dashboard: React.FC = () => {
-  const { userProgress, setRoute, activeUnitId } = useAuth();
+  const { userProgress, setRoute, activeUnitId, courseContent, resetCurriculum } = useAuth();
 
   const handleStartLearning = () => {
     setRoute("unit/unit-1/lesson/lesson-1");
@@ -69,6 +68,55 @@ export const Dashboard: React.FC = () => {
         </button>
       </div>
 
+      {/* 2.5 PREMIUM AI CUSTOM PATH BANNER */}
+      <div className="w-full bg-gradient-to-r from-secondary/5 to-[#fcf8ff] rounded-2xl border border-secondary/20 p-5 mb-8 relative overflow-hidden flex flex-col gap-3 shadow-[0_4px_20px_rgba(107,56,212,0.03)]">
+        <div className="absolute -right-4 -bottom-4 w-24 h-24 bg-secondary/10 rounded-full blur-xl pointer-events-none"></div>
+        
+        <div className="flex items-center gap-2.5">
+          <div className="w-9 h-9 rounded-xl bg-secondary/10 flex items-center justify-center text-secondary">
+            <Sparkles className="w-5 h-5 fill-secondary/20" />
+          </div>
+          <div>
+            <h4 className="font-display font-bold text-sm text-primary leading-tight">
+              AI Custom Syllabus Builder
+            </h4>
+            <p className="text-[9px] font-mono font-bold text-secondary uppercase tracking-wider mt-0.5">
+              POWERED BY GEMINI 3.5-FLASH
+            </p>
+          </div>
+        </div>
+
+        <p className="text-xs text-on-surface-variant leading-relaxed">
+          Provide your role, learning goals, link URLs, or local meeting notes. Gemini will synthesize a customized microlearning unit with dedicated interactive lessons and diagnostic quizzes instantly.
+        </p>
+
+        <div className="flex gap-2.5 mt-1.5 shrink-0">
+          <button
+            onClick={() => {
+              setRoute("curriculum-generator");
+            }}
+            className="flex-grow bg-primary text-white py-3 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-primary-hover active:scale-[0.99] transition-all cursor-pointer shadow-sm"
+          >
+            <Sparkles className="w-4 h-4 fill-current text-white" />
+            Synthesize Custom Path
+          </button>
+
+          {courseContent.units.some(u => u.id !== "unit-1" && u.id !== "unit-2") && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                if (confirm("Are you sure you want to delete all custom generated syllabi and restore the standard core curriculum?")) {
+                  resetCurriculum();
+                }
+              }}
+              className="px-4 bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 rounded-xl font-bold text-xs cursor-pointer transition-all"
+            >
+              Reset to Core
+            </button>
+          )}
+        </div>
+      </div>
+
       {/* Curriculum list section */}
       <div className="mb-4">
         <div className="flex justify-between items-center mb-4">
@@ -90,6 +138,7 @@ export const Dashboard: React.FC = () => {
             const isQuizCompleted = userProgress.completedQuizzes.includes(unit.id);
             const isCompleted = completedCount === unit.lessons.length && isQuizCompleted;
             const isExpanded = activeUnitId === unit.id;
+            const isCustom = unit.id !== "unit-1" && unit.id !== "unit-2";
 
             return (
               <div
@@ -115,8 +164,12 @@ export const Dashboard: React.FC = () => {
                 )}
 
                 <div className="flex items-center gap-2">
-                  <span className="label-caps bg-slate-100 text-[#474651] px-2 py-0.5 rounded text-[9px] font-bold">
-                    UNIT {index + 1}
+                  <span className={`label-caps px-2 py-0.5 rounded text-[9px] font-bold ${
+                    isCustom 
+                      ? "bg-secondary/10 text-secondary border border-secondary/10" 
+                      : "bg-slate-100 text-[#474651]"
+                  }`}>
+                    {isCustom ? "CUSTOM AI PATH" : `UNIT ${index + 1}`}
                   </span>
                   <span className="text-outline text-xs">•</span>
                   <span className="text-xs font-semibold text-on-surface-variant flex items-center gap-1">
@@ -126,8 +179,9 @@ export const Dashboard: React.FC = () => {
                 </div>
 
                 <div>
-                  <h3 className="text-[15px] font-bold text-primary tracking-tight font-display">
+                  <h3 className="text-[15px] font-bold text-primary tracking-tight font-display flex items-center gap-1.5">
                     {unit.title}
+                    {isCustom && <Sparkles className="w-3.5 h-3.5 text-secondary fill-secondary/10 animate-pulse shrink-0" />}
                   </h3>
                   <p className="text-xs text-on-surface-variant mt-1 leading-relaxed line-clamp-2">
                     {unit.summary}

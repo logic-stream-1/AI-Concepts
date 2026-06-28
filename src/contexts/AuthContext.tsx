@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
-import { Profile, UserProgress, LeaderboardEntry } from "../types";
+import { Profile, UserProgress, LeaderboardEntry, CourseContent, Unit } from "../types";
 import { supabase, isSupabaseConfigured } from "../supabaseClient";
+import { courseContent as defaultCourseContent } from "../content/ai-concepts";
 import posthog from "posthog-js";
 
 const posthogKey = (import.meta as any).env.VITE_POSTHOG_KEY;
@@ -28,6 +29,10 @@ interface AuthContextType {
   leaderboard: LeaderboardEntry[];
   isSupabaseActive: boolean;
   isPostHogActive: boolean;
+  courseContent: CourseContent;
+  isGeneratingCurriculum: boolean;
+  generateCustomCurriculum: (options: { role: string; goal: string; notes?: string; links?: string[] }) => Promise<string>;
+  resetCurriculum: () => void;
   signUp: (email: string, password: string, fullName: string) => Promise<void>;
   signIn: (email: string, password: string) => Promise<boolean>;
   googleOAuth: () => Promise<void>;
@@ -83,6 +88,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [activeLessonId, setActiveLessonId] = useState<string | null>(null);
 
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>(INITIAL_LEADERBOARD);
+
+  const [courseContent, setCourseContent] = useState<CourseContent>(defaultCourseContent);
+  const [isGeneratingCurriculum, setIsGeneratingCurriculum] = useState<boolean>(false);
 
   // Simulated & Real PostHog Capture
   const triggerPostHog = (eventName: string, properties?: any) => {
@@ -250,6 +258,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (root === "dashboard") {
         setActiveView("dashboard");
+        setActiveUnitId(null);
+        setActiveLessonId(null);
       } else if (root === "unit" && parts[1]) {
         const uId = parts[1];
         if (parts[2] === "lesson" && parts[3]) {
@@ -260,18 +270,34 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         } else if (parts[2] === "complete") {
           setActiveView("unit-complete");
           setActiveUnitId(uId);
+          setActiveLessonId(null);
         } else {
           setActiveView("dashboard");
           setActiveUnitId(uId);
+          setActiveLessonId(null);
         }
       } else if (["profile", "search", "leaderboard", "sign-in", "sign-up", "forgot-password", "confirm-email"].includes(root)) {
         setActiveView(root);
+        setActiveUnitId(null);
+        setActiveLessonId(null);
       } else {
         setActiveView("landing");
+        setActiveUnitId(null);
+        setActiveLessonId(null);
       }
     };
 
     const initSession = async () => {
+      // Restore dynamic curriculum if saved in localStorage
+      const savedCurriculum = localStorage.getItem("ai_concepts_curriculum");
+      if (savedCurriculum) {
+        try {
+          setCourseContent(JSON.parse(savedCurriculum));
+        } catch (e) {
+          console.error("Failed to parse saved curriculum", e);
+        }
+      }
+
       // 1. If Supabase is configured, initialize session real-time
       if (isSupabaseConfigured && supabase) {
         try {
@@ -744,6 +770,60 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     triggerPostHog("streak_incremented", { streak_count: newStreak });
   };
 
+  const generateCustomCurriculum = async (options: { role: string; goal: string; notes?: string; links?: string[] }) => {
+    setIsGeneratingCurriculum(true);
+    triggerPostHog("curriculum_generation_started", { role: options.role, goal: options.goal });
+
+    try {
+      const response = await fetch("/api/generate-curriculum", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(options),
+      });
+
+      if (!response.ok) {
+        const errData = await response.json();
+        throw new Error(errData.error || "Failed to generate custom syllabus.");
+      }
+
+      const data = await response.json();
+      if (!data.success || !data.unit) {
+        throw new Error("Invalid response from generator API.");
+      }
+
+      const generatedUnit: Unit = data.unit;
+      
+      // Update our dynamic courseContent with the generated custom unit
+      const updatedUnits = [...courseContent.units];
+      const existingIdx = updatedUnits.findIndex(u => u.id === generatedUnit.id);
+      
+      if (existingIdx !== -1) {
+        updatedUnits[existingIdx] = generatedUnit;
+      } else {
+        updatedUnits.push(generatedUnit);
+      }
+
+      const newContent = { ...courseContent, units: updatedUnits };
+      setCourseContent(newContent);
+      localStorage.setItem("ai_concepts_curriculum", JSON.stringify(newContent));
+
+      triggerPostHog("curriculum_generation_success", { unitId: generatedUnit.id });
+      setIsGeneratingCurriculum(false);
+      return generatedUnit.id;
+    } catch (e: any) {
+      console.error("Failed to generate custom curriculum:", e);
+      setIsGeneratingCurriculum(false);
+      triggerPostHog("curriculum_generation_failed", { error: e.message });
+      throw e;
+    }
+  };
+
+  const resetCurriculum = () => {
+    setCourseContent(defaultCourseContent);
+    localStorage.removeItem("ai_concepts_curriculum");
+    triggerPostHog("curriculum_reset");
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -757,6 +837,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         leaderboard,
         isSupabaseActive: isSupabaseConfigured,
         isPostHogActive: isPostHogConfigured,
+        courseContent,
+        isGeneratingCurriculum,
+        generateCustomCurriculum,
+        resetCurriculum,
         signUp,
         signIn,
         googleOAuth,

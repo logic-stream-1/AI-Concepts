@@ -19,7 +19,10 @@ export const LandingPage: React.FC = () => {
       </div>
 
       {/* Visual Product Teaser Card */}
-      <div className="w-full bg-white rounded-2xl border border-slate-100 p-6 my-8 shadow-[0_4px_20px_rgba(49,46,129,0.04)] hover:shadow-[0_8px_30px_rgba(49,46,129,0.08)] transition-all duration-300">
+      <div 
+        onClick={() => setRoute("sign-up")}
+        className="w-full bg-white rounded-2xl border border-slate-100 p-6 my-8 shadow-[0_4px_20px_rgba(49,46,129,0.04)] hover:shadow-[0_8px_30px_rgba(49,46,129,0.08)] hover:border-secondary/25 transition-all duration-300 cursor-pointer group"
+      >
         <span className="label-caps bg-secondary/10 text-secondary px-2.5 py-1 rounded-md">Featured Unit</span>
         <h3 className="headline-md-mobile text-primary mt-3 font-semibold">What LLMs Actually Do</h3>
         <p className="body-md text-on-surface-variant mt-2 text-sm leading-relaxed">

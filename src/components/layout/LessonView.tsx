@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
 import { useAuth } from "../../contexts/AuthContext";
-import { courseContent } from "../../content/ai-concepts";
 import { X, Flame, AlertCircle, CheckCircle, Info, Share2, CornerDownRight, Check, ListFilter, Play, RefreshCw, HelpCircle } from "lucide-react";
 
 export const LessonView: React.FC = () => {
@@ -11,7 +10,8 @@ export const LessonView: React.FC = () => {
     setRoute, 
     updateLessonProgress, 
     updateQuizProgress, 
-    triggerPostHog 
+    triggerPostHog,
+    courseContent
   } = useAuth();
 
   const [selectedOption, setSelectedOption] = useState<number | null>(null);

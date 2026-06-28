@@ -11,12 +11,13 @@ import { UnitCompleteView } from "./components/layout/UnitCompleteView";
 import { ProfileView } from "./components/profile/ProfileView";
 import { SearchView } from "./components/layout/SearchView";
 import { LeaderboardView } from "./components/layout/LeaderboardView";
+import { CurriculumGenerator } from "./components/layout/CurriculumGenerator";
 import { TopNav } from "./components/layout/TopNav";
 import { BottomNav } from "./components/layout/BottomNav";
 import { Flame, Database, Terminal, ShieldAlert } from "lucide-react";
 
 // Protected route configurations
-const PROTECTED_VIEWS = ["dashboard", "lesson", "unit-complete", "profile", "search", "leaderboard"];
+const PROTECTED_VIEWS = ["dashboard", "lesson", "unit-complete", "profile", "search", "leaderboard", "curriculum-generator"];
 
 const AppContent: React.FC = () => {
   const { user, activeView, setRoute, isLoading, isPostHogActive } = useAuth();
@@ -65,12 +66,14 @@ const AppContent: React.FC = () => {
         return <SearchView />;
       case "leaderboard":
         return <LeaderboardView />;
+      case "curriculum-generator":
+        return <CurriculumGenerator />;
       default:
         return <LandingPage />;
     }
   };
 
-  const hasBottomNav = PROTECTED_VIEWS.includes(activeView) && activeView !== "lesson" && activeView !== "unit-complete";
+  const hasBottomNav = PROTECTED_VIEWS.includes(activeView) && activeView !== "lesson" && activeView !== "unit-complete" && activeView !== "curriculum-generator";
   const hasTopNav = PROTECTED_VIEWS.includes(activeView);
 
   return (

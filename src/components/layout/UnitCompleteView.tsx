@@ -1,10 +1,9 @@
 import React, { useEffect } from "react";
 import { useAuth } from "../../contexts/AuthContext";
-import { courseContent } from "../../content/ai-concepts";
 import { Award, Sparkles, Flame, Share2, Compass, Check } from "lucide-react";
 
 export const UnitCompleteView: React.FC = () => {
-  const { activeUnitId, userProgress, setRoute, triggerPostHog, incrementStreak } = useAuth();
+  const { activeUnitId, userProgress, setRoute, triggerPostHog, incrementStreak, courseContent } = useAuth();
 
   const unit = courseContent.units.find(u => u.id === activeUnitId);
 
